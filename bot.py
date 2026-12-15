@@ -229,13 +229,14 @@ def compose(
             delivery_note = (
                 f"saved address pe free home delivery ready hai ({offer_str})" if (hinglish and delivery_saved)
                 else (f"free home delivery to your saved address is ready ({offer_str})" if delivery_saved
-                      else f"ready for quick pickup or delivery ({offer_str})")
+                      else (f"store pickup ya home delivery ke liye ready hai ({offer_str})" if hinglish
+                            else f"ready for quick pickup or delivery ({offer_str})"))
             )
             if hinglish:
                 body = (
                     f"Hi {c_name}, {biz_name} ({locality}) se reminder: "
                     f"aapka {mol_prefix}{med_str}{last_note}{loyalty_note} {refill_timing}. "
-                    f"Aapke {delivery_note}. Reply YES to confirm repeat order."
+                    f"Yeh {delivery_note}. Reply YES to confirm repeat order."
                 )
             else:
                 body = (
@@ -299,11 +300,17 @@ def compose(
             offer_str = active_offers[0] if active_offers else suggested_offer
             visits_total = c_rel.get("visits_total")
             trial_phrase = f"{trial_dt} trial session" if trial_dt else "recent trial session"
-            visits_note = f" ({visits_total} visits so far)" if visits_total else ""
+            visit_word = "visit" if visits_total == 1 else "visits"
+            visits_note = f" ({visits_total} {visit_word} so far)" if visits_total else ""
+            slot_phrase = (
+                "Our next session this weekend is open"
+                if next_slot.lower() == "this weekend"
+                else f"Our next {next_slot} session is open"
+            )
             body = (
                 f"Hi {c_name}, {salutation} from {biz_name} ({locality}) here! "
                 f"Hope you enjoyed your {trial_phrase}{visits_note}. "
-                f"Our next {next_slot} session is open{f' ({offer_str})' if offer_str else ''}. "
+                f"{slot_phrase}{f' ({offer_str})' if offer_str else ''}. "
                 f"Should I reserve a spot for you? Reply YES to confirm."
             )
             cta = "yes_no"
@@ -328,7 +335,9 @@ def compose(
                 hook_detail = ""
 
             mem_note = f" ({prev_months}-month member)" if prev_months else (
-                f" ({visits_total} visits with us)" if visits_total else ""
+                f" ({visits_total} {'visit' if visits_total == 1 else 'visits'} since {_format_date_short(c_rel.get('first_visit', ''))})"
+                if (visits_total and c_rel.get("first_visit"))
+                else (f" ({visits_total} {'visit' if visits_total == 1 else 'visits'} with us)" if visits_total else "")
             )
             if days_ago:
                 time_phrase = f"It's been {days_ago} days since your last visit{hook_detail}{mem_note}."
@@ -388,9 +397,9 @@ def compose(
         lapsed = cust_agg.get("lapsed_180d_plus") or cust_agg.get("lapsed_90d_plus")
         audience_word = "patients" if cat_slug in ("dentists", "pharmacies") else "customers"
         cohort_note = (
-            f"relevant to your {hr_count} high-risk adult {audience_word}"
+            f"relevant to your {hr_count} high-risk adult {audience_word} at {biz_name} ({locality})"
             if hr_count
-            else (f"relevant to your {lapsed} lapsed {audience_word}" if lapsed else f"relevant for {biz_name} ({locality})")
+            else (f"relevant to your {lapsed} lapsed {audience_word} at {biz_name} ({locality})" if lapsed else f"relevant for {biz_name} ({locality})")
         )
         trial_note = f"{trial_n:,}-patient trial: " if trial_n else ""
         src_note = f" — {source}" if source else ""
